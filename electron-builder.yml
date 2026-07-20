@@ -7,6 +7,7 @@ publish:
   provider: github
   owner: chuongduong2810
   repo: window-monitor
+  releaseType: release
 files:
   - '!**/.vscode/*'
   - '!src/*'
