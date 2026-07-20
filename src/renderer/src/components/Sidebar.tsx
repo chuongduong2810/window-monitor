@@ -1,9 +1,7 @@
 import { motion } from 'framer-motion'
 import {
   LayoutDashboard,
-  Trash2,
-  Globe,
-  TerminalSquare,
+  SprayCan,
   FileSearch,
   Sparkles,
   Settings,
@@ -11,15 +9,8 @@ import {
 } from 'lucide-react'
 import clsx from 'clsx'
 
-/** The set of top-level views, in sidebar order. */
-export type ViewId =
-  | 'dashboard'
-  | 'temp'
-  | 'caches'
-  | 'devcaches'
-  | 'large-files'
-  | 'suggestions'
-  | 'settings'
+/** The set of top-level views. */
+export type ViewId = 'dashboard' | 'cleanup' | 'large-files' | 'suggestions' | 'settings'
 
 interface NavItem {
   id: ViewId
@@ -27,13 +18,27 @@ interface NavItem {
   icon: LucideIcon
 }
 
-const NAV: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'temp', label: 'Temp Files', icon: Trash2 },
-  { id: 'caches', label: 'App Caches', icon: Globe },
-  { id: 'devcaches', label: 'Dev Caches', icon: TerminalSquare },
-  { id: 'large-files', label: 'Large Files', icon: FileSearch },
-  { id: 'suggestions', label: 'Suggestions', icon: Sparkles }
+/**
+ * Sidebar navigation grouped into labelled sections. Grouping keeps the rail
+ * readable as more tools are added to Window Monitor over time — new tools slot
+ * into the relevant group (or a new one) rather than growing one flat list.
+ */
+interface NavGroup {
+  /** Section heading, or undefined for the top (Dashboard) group. */
+  title?: string
+  items: NavItem[]
+}
+
+const GROUPS: NavGroup[] = [
+  { items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
+  {
+    title: 'Tools',
+    items: [
+      { id: 'cleanup', label: 'Cleanup', icon: SprayCan },
+      { id: 'large-files', label: 'Large Files', icon: FileSearch },
+      { id: 'suggestions', label: 'Suggestions', icon: Sparkles }
+    ]
+  }
 ]
 
 interface SidebarProps {
@@ -47,12 +52,19 @@ interface SidebarProps {
  */
 export function Sidebar({ active, onNavigate }: SidebarProps): JSX.Element {
   return (
-    <nav className="flex w-[212px] shrink-0 flex-col gap-1 border-r border-white/5 px-3 py-2">
-      <div className="flex flex-col gap-1">
-        {NAV.map((item) => (
-          <NavButton key={item.id} item={item} active={active === item.id} onClick={onNavigate} />
-        ))}
-      </div>
+    <nav className="flex w-[212px] shrink-0 flex-col gap-3 border-r border-white/5 px-3 py-2">
+      {GROUPS.map((group, gi) => (
+        <div key={group.title ?? gi} className="flex flex-col gap-1">
+          {group.title && (
+            <span className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-ink-faint">
+              {group.title}
+            </span>
+          )}
+          {group.items.map((item) => (
+            <NavButton key={item.id} item={item} active={active === item.id} onClick={onNavigate} />
+          ))}
+        </div>
+      ))}
       <div className="mt-auto">
         <NavButton
           item={{ id: 'settings', label: 'Settings', icon: Settings }}

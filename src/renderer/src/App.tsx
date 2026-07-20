@@ -4,9 +4,7 @@ import { TitleBar } from './components/TitleBar'
 import { Sidebar, type ViewId } from './components/Sidebar'
 import { AppProvider } from './lib/store'
 import { Dashboard } from './views/Dashboard'
-import { TempView } from './views/TempView'
-import { CacheView } from './views/CacheView'
-import { DevCacheView } from './views/DevCacheView'
+import { CleanupView } from './views/CleanupView'
 import { LargeFilesView } from './views/LargeFilesView'
 import { SuggestionsView } from './views/SuggestionsView'
 import { SettingsView } from './views/SettingsView'
@@ -23,12 +21,8 @@ function App(): JSX.Element {
     switch (view) {
       case 'dashboard':
         return <Dashboard onNavigate={setView} />
-      case 'temp':
-        return <TempView />
-      case 'caches':
-        return <CacheView />
-      case 'devcaches':
-        return <DevCacheView />
+      case 'cleanup':
+        return <CleanupView />
       case 'large-files':
         return <LargeFilesView />
       case 'suggestions':

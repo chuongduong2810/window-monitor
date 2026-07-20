@@ -9,11 +9,12 @@ files, and act on smart, safe suggestions.
 ## Features
 
 - **Storage overview** — animated per-drive usage gauges (used / free / total).
-- **Temp files** — clears `%TEMP%`, `C:\Windows\Temp`, Prefetch and the Windows
-  Update download cache.
-- **App caches** — Microsoft Edge, Google Chrome, Explorer thumbnails, crash dumps.
-- **Developer caches** — npm (via `npm cache clean --force`), Yarn, pnpm, pip,
-  NuGet, Gradle, Electron/Playwright.
+- **Cleanup** — one tab with a segmented filter and a single "Clean" action
+  across three groups:
+  - _Temp files_ — `%TEMP%`, `C:\Windows\Temp`, Prefetch, Windows Update cache.
+  - _App caches_ — Microsoft Edge, Google Chrome, Explorer thumbnails, crash dumps.
+  - _Developer caches_ — npm (via `npm cache clean --force`), Yarn, pnpm, pip,
+    NuGet, Gradle, Electron/Playwright.
 - **Large file finder** — walk any drive for the biggest files with a live
   progress count; sort, reveal in Explorer, and select what to delete.
 - **Smart suggestions** — ranked, safe-to-clean opportunities and low-disk alerts.
@@ -57,10 +58,10 @@ src/
     scanners/            drives, temp, caches, devcaches, largefiles, suggestions
   preload/index.ts       Typed contextBridge API (window.api)
   renderer/src/
-    App.tsx              Shell: title bar, sidebar, animated view switch
-    components/          Reusable UI (DonutChart, CategoryView, ConfirmDialog…)
-    views/               Dashboard, Temp, Cache, DevCache, LargeFiles,
-                         Suggestions, Settings
+    App.tsx              Shell: title bar, grouped sidebar, animated view switch
+    components/          Reusable UI (DonutChart, CategoryRow, ConfirmDialog…)
+    views/               Dashboard, Cleanup (unified temp/caches/dev),
+                         LargeFiles, Suggestions, Settings
     lib/                 store (settings + toasts), formatting, icon map
 ```
 
