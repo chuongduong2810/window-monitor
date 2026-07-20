@@ -6,6 +6,7 @@ export function DevCacheView(): JSX.Element {
     <CategoryView
       title="Developer Caches"
       subtitle="Package-manager and build-tool caches. Every tool re-downloads on next use."
+      cacheKey="devcaches"
       load={() => window.api.scanDevCaches()}
     />
   )

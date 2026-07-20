@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { RefreshCw, Sparkles, ArrowRight, PartyPopper } from 'lucide-react'
 import clsx from 'clsx'
@@ -7,7 +7,7 @@ import { PageHeader } from '../components/PageHeader'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { formatBytes } from '../lib/format'
 import { iconFor } from '../lib/icons'
-import { useSettings, useToast } from '../lib/store'
+import { useCachedResource, useScanCache, useSettings, useToast } from '../lib/store'
 import type { ViewId } from '../components/Sidebar'
 
 interface SuggestionsViewProps {
@@ -28,20 +28,16 @@ const SEVERITY: Record<Suggestion['severity'], { ring: string; text: string; lab
 export function SuggestionsView({ onNavigate }: SuggestionsViewProps): JSX.Element {
   const { settings } = useSettings()
   const toast = useToast()
-  const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null)
-  const [scanning, setScanning] = useState(true)
+  const cache = useScanCache()
+  // Shares the 'suggestions' cache with the Dashboard, so switching tabs never
+  // re-scans; a manual Refresh or any cleanup re-runs it.
+  const {
+    data: suggestions,
+    loading: scanning,
+    refresh
+  } = useCachedResource<Suggestion[]>('suggestions', () => window.api.getSuggestions())
   const [active, setActive] = useState<Suggestion | null>(null)
   const [busy, setBusy] = useState(false)
-
-  const scan = useCallback(async () => {
-    setScanning(true)
-    setSuggestions(await window.api.getSuggestions())
-    setScanning(false)
-  }, [])
-
-  useEffect(() => {
-    scan()
-  }, [scan])
 
   const act = (s: Suggestion): void => {
     if (s.action.type === 'view') {
@@ -63,7 +59,9 @@ export function SuggestionsView({ onNavigate }: SuggestionsViewProps): JSX.Eleme
       res.failed.length ? 'info' : 'success',
       `Reclaimed ${formatBytes(res.reclaimed)}${res.failed.length ? ` · ${res.failed.length} skipped` : ''}`
     )
-    scan()
+    // Disk changed — drop all cached scans, then refresh this list.
+    cache.clearAll()
+    refresh()
   }
 
   const total = (suggestions ?? []).reduce((s, x) => s + x.size, 0)
@@ -78,7 +76,7 @@ export function SuggestionsView({ onNavigate }: SuggestionsViewProps): JSX.Eleme
             : 'Personalized, safe recommendations to free up space.'
         }
         actions={
-          <button className="btn-ghost" onClick={scan} disabled={scanning}>
+          <button className="btn-ghost" onClick={refresh} disabled={scanning}>
             <RefreshCw size={15} className={scanning ? 'animate-spin' : ''} />
             Refresh
           </button>

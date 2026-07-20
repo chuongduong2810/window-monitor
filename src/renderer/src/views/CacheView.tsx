@@ -6,6 +6,7 @@ export function CacheView(): JSX.Element {
     <CategoryView
       title="App Caches"
       subtitle="Browser and Explorer caches. Clearing them only costs the next reload."
+      cacheKey="caches"
       load={() => window.api.scanCaches()}
     />
   )

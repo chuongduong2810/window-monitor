@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { RefreshCw, Sparkles, FolderOpen, Check } from 'lucide-react'
 import clsx from 'clsx'
@@ -8,41 +8,39 @@ import { ProgressBar } from './ProgressBar'
 import { ConfirmDialog } from './ConfirmDialog'
 import { iconFor } from '../lib/icons'
 import { formatBytes } from '../lib/format'
-import { useSettings, useToast } from '../lib/store'
+import { useCachedResource, useScanCache, useSettings, useToast } from '../lib/store'
 
 interface CategoryViewProps {
   title: string
   subtitle: string
+  /** Stable cache key so results survive tab switches (e.g. "temp"). */
+  cacheKey: string
   /** Loader returning the categories this view manages. */
   load: () => Promise<CleanupCategory[]>
 }
 
 /**
  * Generic "scan → select → clean" view shared by Temp, App Caches and Dev
- * Caches. It scans on mount, lets the user toggle categories, shows the total
- * reclaimable size, and runs a confirmed cleanup honoring the user's delete
- * mode. Categories with content are pre-selected; empty ones are disabled.
+ * Caches. Results are cached by {@link CategoryViewProps.cacheKey} so switching
+ * tabs restores them instantly instead of re-scanning; a manual Rescan (or any
+ * cleanup, which changes the disk) refreshes them. Categories with content are
+ * pre-selected; empty ones are disabled.
  */
-export function CategoryView({ title, subtitle, load }: CategoryViewProps): JSX.Element {
+export function CategoryView({ title, subtitle, cacheKey, load }: CategoryViewProps): JSX.Element {
   const { settings } = useSettings()
   const toast = useToast()
-  const [categories, setCategories] = useState<CleanupCategory[]>([])
+  const cache = useScanCache()
+  const { data, loading: scanning, refresh } = useCachedResource<CleanupCategory[]>(cacheKey, load)
+  const categories = useMemo(() => data ?? [], [data])
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [scanning, setScanning] = useState(true)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const scan = useCallback(async () => {
-    setScanning(true)
-    const cats = await load()
-    setCategories(cats)
-    setSelected(new Set(cats.filter((c) => c.size > 0).map((c) => c.id)))
-    setScanning(false)
-  }, [load])
-
+  // Default selection: everything that actually holds data. Re-derived whenever
+  // a fresh scan replaces the category list.
   useEffect(() => {
-    scan()
-  }, [scan])
+    setSelected(new Set(categories.filter((c) => c.size > 0).map((c) => c.id)))
+  }, [categories])
 
   const selectedCats = useMemo(
     () => categories.filter((c) => selected.has(c.id)),
@@ -73,7 +71,9 @@ export function CategoryView({ title, subtitle, load }: CategoryViewProps): JSX.
       failures ? 'info' : 'success',
       `Reclaimed ${formatBytes(reclaimed)}${failures ? ` · ${failures} item(s) in use skipped` : ''}`
     )
-    scan()
+    // The disk changed — invalidate every cached scan, then refresh this view.
+    cache.clearAll()
+    refresh()
   }
 
   /** Open the confirm dialog, or clean straight away if confirmation is off. */
@@ -89,7 +89,7 @@ export function CategoryView({ title, subtitle, load }: CategoryViewProps): JSX.
         subtitle={subtitle}
         actions={
           <>
-            <button className="btn-ghost" onClick={scan} disabled={scanning || busy}>
+            <button className="btn-ghost" onClick={refresh} disabled={scanning || busy}>
               <RefreshCw size={15} className={scanning ? 'animate-spin' : ''} />
               Rescan
             </button>

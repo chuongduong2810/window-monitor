@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCircle2, XCircle, Info } from 'lucide-react'
 import { DEFAULT_SETTINGS, type AppSettings } from '@shared/types'
@@ -36,6 +44,82 @@ export function useToast(): (kind: ToastKind, message: string) => void {
   return useContext(ToastContext)
 }
 
+/* --------------------------------------------------------------- scan cache */
+
+interface ScanCache {
+  get: <T>(key: string) => T | undefined
+  set: (key: string, value: unknown) => void
+  /** Remove a single cached entry. */
+  clear: (key: string) => void
+  /** Drop every cached scan result (call after the disk changes). */
+  clearAll: () => void
+}
+
+const ScanCacheContext = createContext<ScanCache>({
+  get: () => undefined,
+  set: () => {},
+  clear: () => {},
+  clearAll: () => {}
+})
+
+/**
+ * Access the in-memory scan-result cache. Results are keyed (typically by view)
+ * so switching tabs restores prior results instantly instead of re-scanning.
+ * The cache lives for the app session and is dropped on reload.
+ */
+export function useScanCache(): ScanCache {
+  return useContext(ScanCacheContext)
+}
+
+/**
+ * Load a resource once and keep it cached across tab switches. Returns the
+ * cached value immediately when present; otherwise runs `loader` and stores the
+ * result. `refresh()` forces a re-run and updates the cache.
+ *
+ * @param key Stable cache key (usually the view id).
+ * @param loader Async producer of the resource. Its identity may change between
+ *               renders — only `key` drives automatic re-execution.
+ */
+export function useCachedResource<T>(
+  key: string,
+  loader: () => Promise<T>
+): { data: T | undefined; loading: boolean; refresh: () => Promise<void> } {
+  const cache = useScanCache()
+  const loaderRef = useRef(loader)
+  loaderRef.current = loader
+  const [data, setData] = useState<T | undefined>(() => cache.get<T>(key))
+  const [loading, setLoading] = useState(cache.get<T>(key) === undefined)
+
+  const load = useCallback(
+    async (force: boolean) => {
+      if (!force) {
+        const cached = cache.get<T>(key)
+        if (cached !== undefined) {
+          setData(cached)
+          setLoading(false)
+          return
+        }
+      }
+      setLoading(true)
+      const result = await loaderRef.current()
+      cache.set(key, result)
+      setData(result)
+      setLoading(false)
+    },
+    [key, cache]
+  )
+
+  useEffect(() => {
+    const cached = cache.get<T>(key)
+    if (cached === undefined) void load(false)
+    else setData(cached)
+    // Only the key should retrigger; loader is read via ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
+  return { data, loading, refresh: () => load(true) }
+}
+
 /* ------------------------------------------------------------------ provider */
 
 /**
@@ -62,9 +146,27 @@ export function AppProvider({ children }: { children: React.ReactNode }): JSX.El
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200)
   }, [])
 
+  const cacheRef = useRef<Map<string, unknown>>(new Map())
+  const scanCache = useMemo<ScanCache>(
+    () => ({
+      get: <T,>(key: string) => cacheRef.current.get(key) as T | undefined,
+      set: (key, value) => {
+        cacheRef.current.set(key, value)
+      },
+      clear: (key) => {
+        cacheRef.current.delete(key)
+      },
+      clearAll: () => {
+        cacheRef.current.clear()
+      }
+    }),
+    []
+  )
+
   return (
     <SettingsContext.Provider value={{ settings, update }}>
-      <ToastContext.Provider value={push}>
+      <ScanCacheContext.Provider value={scanCache}>
+        <ToastContext.Provider value={push}>
         {children}
         <div className="pointer-events-none fixed bottom-5 right-5 z-[60] flex flex-col gap-2">
           <AnimatePresence>
@@ -85,7 +187,8 @@ export function AppProvider({ children }: { children: React.ReactNode }): JSX.El
             ))}
           </AnimatePresence>
         </div>
-      </ToastContext.Provider>
+        </ToastContext.Provider>
+      </ScanCacheContext.Provider>
     </SettingsContext.Provider>
   )
 }

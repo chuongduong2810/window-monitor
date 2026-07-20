@@ -1,12 +1,11 @@
-import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { HardDrive, Sparkles, ArrowRight, Gauge } from 'lucide-react'
 import type { DriveInfo, Suggestion } from '@shared/types'
 import { DonutChart } from '../components/DonutChart'
 import { PageHeader } from '../components/PageHeader'
-import { ProgressBar } from '../components/ProgressBar'
 import { formatBytes } from '../lib/format'
 import { iconFor } from '../lib/icons'
+import { useCachedResource } from '../lib/store'
 import type { ViewId } from '../components/Sidebar'
 
 interface DashboardProps {
@@ -19,13 +18,12 @@ interface DashboardProps {
  * animated entrances so the window paints instantly.
  */
 export function Dashboard({ onNavigate }: DashboardProps): JSX.Element {
-  const [drives, setDrives] = useState<DriveInfo[] | null>(null)
-  const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null)
-
-  useEffect(() => {
-    window.api.getDrives().then(setDrives)
-    window.api.getSuggestions().then(setSuggestions)
-  }, [])
+  // Shared cache keys: 'drives' is reused by Large Files, 'suggestions' by the
+  // Suggestions view — so these load once per session and survive tab switches.
+  const { data: drives } = useCachedResource<DriveInfo[]>('drives', () => window.api.getDrives())
+  const { data: suggestions } = useCachedResource<Suggestion[]>('suggestions', () =>
+    window.api.getSuggestions()
+  )
 
   const reclaimable = (suggestions ?? []).reduce((s, x) => s + x.size, 0)
 
@@ -38,7 +36,7 @@ export function Dashboard({ onNavigate }: DashboardProps): JSX.Element {
 
       {/* Drives */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {drives === null
+        {drives === undefined
           ? Array.from({ length: 2 }).map((_, i) => <DriveSkeleton key={i} />)
           : drives.map((d, i) => {
               const used = d.total > 0 ? d.used / d.total : 0
@@ -91,7 +89,7 @@ export function Dashboard({ onNavigate }: DashboardProps): JSX.Element {
             <div>
               <p className="text-sm text-ink-muted">Reclaimable right now</p>
               <p className="text-3xl font-bold text-ink">
-                {suggestions === null ? '—' : formatBytes(reclaimable)}
+                {suggestions === undefined ? '—' : formatBytes(reclaimable)}
               </p>
             </div>
           </div>
@@ -116,7 +114,7 @@ export function Dashboard({ onNavigate }: DashboardProps): JSX.Element {
           </button>
         </div>
 
-        {suggestions === null ? (
+        {suggestions === undefined ? (
           <DriveSkeleton />
         ) : suggestions.length === 0 ? (
           <div className="card p-6 text-center text-sm text-ink-muted">

@@ -6,7 +6,14 @@ import type { DriveInfo, LargeFile } from '@shared/types'
 import { PageHeader } from '../components/PageHeader'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { formatBytes, formatDate } from '../lib/format'
-import { useSettings, useToast } from '../lib/store'
+import { useCachedResource, useScanCache, useSettings, useToast } from '../lib/store'
+
+/** Cached large-file scan: results plus the params that produced them. */
+interface LargeFilesCache {
+  files: LargeFile[]
+  root: string
+  threshold: number
+}
 
 const THRESHOLDS = [
   { label: '50 MB', value: 50 * 1024 * 1024 },
@@ -23,23 +30,27 @@ const THRESHOLDS = [
 export function LargeFilesView(): JSX.Element {
   const { settings } = useSettings()
   const toast = useToast()
-  const [drives, setDrives] = useState<DriveInfo[]>([])
-  const [root, setRoot] = useState<string>('')
-  const [threshold, setThreshold] = useState<number>(settings.largeFileThreshold)
-  const [files, setFiles] = useState<LargeFile[] | null>(null)
+  const cache = useScanCache()
+  // Drives are shared (also loaded by the Dashboard); the previous scan and its
+  // params are restored from cache so leaving and returning keeps the results.
+  const { data: drives } = useCachedResource<DriveInfo[]>('drives', () => window.api.getDrives())
+  const prev = cache.get<LargeFilesCache>('large-files')
+  const [root, setRoot] = useState<string>(prev?.root ?? '')
+  const [threshold, setThreshold] = useState<number>(prev?.threshold ?? settings.largeFileThreshold)
+  const [files, setFiles] = useState<LargeFile[] | null>(prev?.files ?? null)
   const [scanning, setScanning] = useState(false)
   const [progress, setProgress] = useState<{ scanned: number; current: string } | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
+  // Default the root to the first drive once drives are known (if not already set).
   useEffect(() => {
-    window.api.getDrives().then((d) => {
-      setDrives(d)
-      if (d.length) setRoot(`${d[0].letter}\\`)
-    })
-    return window.api.onLargeFilesProgress((p) => setProgress(p))
-  }, [])
+    if (!root && drives && drives.length) setRoot(`${drives[0].letter}\\`)
+  }, [drives, root])
+
+  // Subscribe to live scan-progress events.
+  useEffect(() => window.api.onLargeFilesProgress((p) => setProgress(p)), [])
 
   const scan = async (): Promise<void> => {
     if (!root) return
@@ -49,6 +60,7 @@ export function LargeFilesView(): JSX.Element {
     setSelected(new Set())
     const result = await window.api.scanLargeFiles(root, threshold)
     setFiles(result)
+    cache.set('large-files', { files: result, root, threshold })
     setScanning(false)
     setProgress(null)
   }
@@ -78,8 +90,12 @@ export function LargeFilesView(): JSX.Element {
       res.failed.length ? 'info' : 'success',
       `Reclaimed ${formatBytes(res.reclaimed)}${res.failed.length ? ` · ${res.failed.length} skipped` : ''}`
     )
-    setFiles((prev) => (prev ? prev.filter((f) => !selected.has(f.path)) : prev))
+    const remaining = (files ?? []).filter((f) => !selected.has(f.path))
+    setFiles(remaining)
     setSelected(new Set())
+    // Disk changed: invalidate other views' caches, but keep this list current.
+    cache.clearAll()
+    cache.set('large-files', { files: remaining, root, threshold })
   }
 
   /** Open the confirm dialog, or delete straight away if confirmation is off. */
@@ -111,7 +127,7 @@ export function LargeFilesView(): JSX.Element {
           <FolderSearch size={16} className="text-ink-muted" />
           <span className="text-sm text-ink-muted">Drive</span>
           <div className="flex gap-1">
-            {drives.map((d) => (
+            {(drives ?? []).map((d) => (
               <button
                 key={d.letter}
                 onClick={() => setRoot(`${d.letter}\\`)}
