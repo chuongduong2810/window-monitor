@@ -3,6 +3,10 @@ productName: Window Monitor
 directories:
   buildResources: build
   output: dist
+publish:
+  provider: github
+  owner: chuongduong2810
+  repo: window-monitor
 files:
   - '!**/.vscode/*'
   - '!src/*'
