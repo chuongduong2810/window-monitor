@@ -1,14 +1,29 @@
 import { app, shell, BrowserWindow, nativeTheme } from 'electron'
+import { existsSync } from 'fs'
 import { join } from 'path'
 import { registerIpc } from './ipc'
 
 let mainWindow: BrowserWindow | null = null
 
 /**
+ * Resolve the app icon for the runtime window/taskbar. In development the file
+ * lives at the project root (`build/icon.png`); when packaged, the executable
+ * already carries the icon, so this is a best-effort enhancement only.
+ */
+function resolveIcon(): string | undefined {
+  const candidates = [
+    join(__dirname, '../../build/icon.png'),
+    join(process.resourcesPath ?? '', 'icon.png')
+  ]
+  return candidates.find((p) => existsSync(p))
+}
+
+/**
  * Create the frameless, dark main window. The window is created hidden and
  * shown on `ready-to-show` to avoid a white flash before the renderer paints.
  */
 function createWindow(): void {
+  const icon = resolveIcon()
   mainWindow = new BrowserWindow({
     width: 1180,
     height: 760,
@@ -19,6 +34,7 @@ function createWindow(): void {
     backgroundColor: '#0a0b12',
     titleBarStyle: 'hidden',
     autoHideMenuBar: true,
+    ...(icon ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,

@@ -10,6 +10,7 @@ files:
   - '!{.eslintrc,.prettierrc,tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
   - '!{.gitignore,electron-builder.yml,README.md}'
 win:
+  icon: build/icon.ico
   target:
     - target: nsis
       arch:
@@ -22,3 +23,5 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Window Monitor
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
