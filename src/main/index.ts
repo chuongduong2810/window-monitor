@@ -2,6 +2,8 @@ import { app, shell, BrowserWindow, nativeTheme } from 'electron'
 import { existsSync } from 'fs'
 import { join } from 'path'
 import { registerIpc } from './ipc'
+import { registerTools } from './tools'
+import { runElevated } from './elevate'
 import { initUpdater, checkForUpdatesOnStartup } from './updater'
 
 let mainWindow: BrowserWindow | null = null
@@ -64,6 +66,7 @@ app.whenReady().then(async () => {
   const { loadSettings } = await import('./settings')
   nativeTheme.themeSource = (await loadSettings()).theme
   registerIpc(() => mainWindow)
+  registerTools({ ipcMain, getWindow: () => mainWindow, elevate: runElevated })
   initUpdater(() => mainWindow)
   createWindow()
   checkForUpdatesOnStartup(app.isPackaged)

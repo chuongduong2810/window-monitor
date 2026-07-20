@@ -8,11 +8,13 @@ import { CleanupView } from './views/CleanupView'
 import { LargeFilesView } from './views/LargeFilesView'
 import { SuggestionsView } from './views/SuggestionsView'
 import { SettingsView } from './views/SettingsView'
+import { TOOLS } from './tools'
 
 /**
  * Root application component. Owns the current view, renders the frameless
  * title bar, sidebar and the active view with an animated crossfade between
- * views. All global state (settings, toasts) lives in {@link AppProvider}.
+ * views. Built-in views are routed explicitly; anything else is resolved from
+ * the auto-discovered tool registry. All global state lives in {@link AppProvider}.
  */
 function App(): JSX.Element {
   const [view, setView] = useState<ViewId>('dashboard')
@@ -29,6 +31,14 @@ function App(): JSX.Element {
         return <SuggestionsView onNavigate={setView} />
       case 'settings':
         return <SettingsView />
+      default: {
+        const tool = TOOLS.find((t) => t.meta.id === view)
+        if (tool) {
+          const Component = tool.Component
+          return <Component />
+        }
+        return <Dashboard onNavigate={setView} />
+      }
     }
   }
 

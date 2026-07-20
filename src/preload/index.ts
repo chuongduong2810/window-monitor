@@ -78,8 +78,31 @@ const windowControls = {
   close: (): void => ipcRenderer.send('window:close')
 }
 
+/**
+ * Generic, namespaced bridge for plugin tools. Tools invoke their own main-
+ * process handlers and subscribe to their own events without editing this file
+ * — keeping every tool a drop-in, parallel-safe folder. Only the `tool:` channel
+ * prefix is permitted, so tools can't reach arbitrary IPC channels.
+ */
+const toolApi = {
+  invoke: <T = unknown>(channel: string, ...args: unknown[]): Promise<T> => {
+    if (!channel.startsWith('tool:')) {
+      return Promise.reject(new Error(`Blocked non-tool channel: ${channel}`))
+    }
+    return ipcRenderer.invoke(channel, ...args)
+  },
+  on: (channel: string, cb: (data: unknown) => void): (() => void) => {
+    if (!channel.startsWith('tool:')) return () => {}
+    const listener = (_e: unknown, data: unknown): void => cb(data)
+    ipcRenderer.on(channel, listener)
+    return () => ipcRenderer.removeListener(channel, listener)
+  }
+}
+
 contextBridge.exposeInMainWorld('api', api)
 contextBridge.exposeInMainWorld('windowControls', windowControls)
+contextBridge.exposeInMainWorld('toolApi', toolApi)
 
 export type StorageApi = typeof api
 export type WindowControls = typeof windowControls
+export type ToolApi = typeof toolApi
