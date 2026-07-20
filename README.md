@@ -79,6 +79,22 @@ must:
 Without a publish feed the check simply reports "couldn't check for updates" and
 is otherwise harmless.
 
+## Tools
+
+Window Monitor is a plugin toolkit — each tool is a self-contained folder that is
+auto-discovered (see [docs/PLUGIN_TOOLS.md](docs/PLUGIN_TOOLS.md)). Sidebar groups:
+
+- **Cleanup** — Cleanup (temp/caches/dev), Large Files, Suggestions.
+- **Dev** — **Dev Reclaim** (node_modules/.venv/target/… finder), **Processes**
+  (process manager + port finder), **WSL & Docker** (docker prune + WSL vhdx compact).
+- **System** — **Env Editor** (user/system vars + PATH editor), **Startup**
+  (enable/disable startup entries), **Services** (start/stop + startup type),
+  **Uninstaller** (with leftover hunting), **Context Menu** (toggle shell entries).
+
+System tools that modify the registry/services elevate per-action (one UAC
+prompt) and confirm first; the Context-menu editor exports a `.reg` backup before
+any change.
+
 ## Architecture
 
 ```
@@ -96,7 +112,11 @@ src/
     components/          Reusable UI (DonutChart, CategoryRow, ConfirmDialog…)
     views/               Dashboard, Cleanup (unified temp/caches/dev),
                          LargeFiles, Suggestions, Settings
+    tools/<id>/          Plugin tools (meta.ts + view.tsx), auto-discovered
+    tools.tsx            Tool registry (import.meta.glob)
     lib/                 store (settings + toasts), formatting, icon map
+  main/tools/<id>/       Plugin tool backends (register(ctx)), auto-discovered
+  main/tools.ts          Backend tool registry; main/elevate.ts elevation helper
 ```
 
 All filesystem access lives in the main process; the renderer only talks to it
