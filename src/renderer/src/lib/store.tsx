@@ -135,6 +135,24 @@ export function AppProvider({ children }: { children: React.ReactNode }): JSX.El
     window.api.getSettings().then(setSettings)
   }, [])
 
+  // Apply the colour theme to <html> as a `dark`/`light` class. When the theme
+  // is "system", follow the OS preference and react to live changes.
+  useEffect(() => {
+    const root = document.documentElement
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const apply = (): void => {
+      const isDark = settings.theme === 'system' ? media.matches : settings.theme === 'dark'
+      root.classList.toggle('dark', isDark)
+      root.classList.toggle('light', !isDark)
+    }
+    apply()
+    if (settings.theme === 'system') {
+      media.addEventListener('change', apply)
+      return () => media.removeEventListener('change', apply)
+    }
+    return undefined
+  }, [settings.theme])
+
   const update = useCallback(async (patch: Partial<AppSettings>) => {
     const next = await window.api.setSettings(patch)
     setSettings(next)

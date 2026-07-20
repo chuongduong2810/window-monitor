@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Beautiful, modern Windows storage monitor & cleanup tool",
   "main": "./out/main/index.js",
-  "author": "duna.nguyen@emesoft.net",
+  "author": "Chuong Nguyen <duna.nguyen@emesoft.net>",
   "license": "MIT",
   "scripts": {
     "dev": "electron-vite dev",
@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "clsx": "^2.1.1",
+    "electron-updater": "^6.8.9",
     "framer-motion": "^11.11.17",
     "lucide-react": "^0.454.0"
   },

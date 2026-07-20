@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { FileSearch, Search, FolderSearch, Trash2, ExternalLink, Loader2, FileBox } from 'lucide-react'
+import {
+  FileSearch,
+  Search,
+  FolderSearch,
+  FolderOpen,
+  Trash2,
+  ExternalLink,
+  Loader2,
+  FileBox
+} from 'lucide-react'
 import clsx from 'clsx'
 import type { DriveInfo, LargeFile } from '@shared/types'
 import { PageHeader } from '../components/PageHeader'
@@ -52,17 +61,37 @@ export function LargeFilesView(): JSX.Element {
   // Subscribe to live scan-progress events.
   useEffect(() => window.api.onLargeFilesProgress((p) => setProgress(p)), [])
 
+  // Subscribe to matches streamed during a scan, so results appear live. Keep
+  // the list sorted (largest first) and capped for a responsive UI.
+  useEffect(
+    () =>
+      window.api.onLargeFilesFound((batch) => {
+        setFiles((prev) => {
+          const merged = [...(prev ?? []), ...batch]
+          merged.sort((a, b) => b.size - a.size)
+          return merged.slice(0, 200)
+        })
+      }),
+    []
+  )
+
   const scan = async (): Promise<void> => {
     if (!root) return
     setScanning(true)
     setProgress({ scanned: 0, current: root })
-    setFiles(null)
+    setFiles([]) // empty (not null) so live results render instead of the "ready" state
     setSelected(new Set())
     const result = await window.api.scanLargeFiles(root, threshold)
     setFiles(result)
     cache.set('large-files', { files: result, root, threshold })
     setScanning(false)
     setProgress(null)
+  }
+
+  /** Pick an arbitrary folder to scan via the native dialog. */
+  const browse = async (): Promise<void> => {
+    const folder = await window.api.pickFolder()
+    if (folder) setRoot(folder)
   }
 
   const selectedFiles = useMemo(
@@ -135,12 +164,20 @@ export function LargeFilesView(): JSX.Element {
                   'rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors',
                   root === `${d.letter}\\`
                     ? 'bg-accent text-white'
-                    : 'bg-white/5 text-ink-muted hover:bg-white/10'
+                    : 'bg-film/5 text-ink-muted hover:bg-film/10'
                 )}
               >
                 {d.letter}
               </button>
             ))}
+            <button
+              onClick={browse}
+              className="flex items-center gap-1.5 rounded-lg bg-film/5 px-2.5 py-1.5 text-sm font-medium text-ink-muted transition-colors hover:bg-film/10"
+              title="Choose a folder to scan"
+            >
+              <FolderOpen size={14} />
+              Browse…
+            </button>
           </div>
         </div>
 
@@ -155,7 +192,7 @@ export function LargeFilesView(): JSX.Element {
                   'rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors',
                   threshold === t.value
                     ? 'bg-accent text-white'
-                    : 'bg-white/5 text-ink-muted hover:bg-white/10'
+                    : 'bg-film/5 text-ink-muted hover:bg-film/10'
                 )}
               >
                 {t.label}
@@ -168,6 +205,12 @@ export function LargeFilesView(): JSX.Element {
           {scanning ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
           {scanning ? 'Scanning…' : 'Scan'}
         </button>
+
+        {root && (
+          <div className="w-full truncate text-xs text-ink-faint">
+            Scanning target: <span className="text-ink-muted">{root}</span>
+          </div>
+        )}
       </div>
 
       {/* Progress / results */}
@@ -198,8 +241,8 @@ export function LargeFilesView(): JSX.Element {
           />
         )}
 
-        {!scanning && files && files.length > 0 && (
-          <div className="space-y-1.5">
+        {files && files.length > 0 && (
+          <div className={clsx('space-y-1.5', scanning && 'mt-2')}>
             {files.map((f, i) => {
               const isSelected = selected.has(f.path)
               return (
@@ -213,19 +256,19 @@ export function LargeFilesView(): JSX.Element {
                     'group flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors',
                     isSelected
                       ? 'border-accent/50 bg-accent/10'
-                      : 'border-white/5 bg-base-700/40 hover:bg-base-700/70'
+                      : 'border-film/5 bg-base-700/40 hover:bg-base-700/70'
                   )}
                 >
                   <div
                     className={clsx(
                       'grid h-6 w-6 shrink-0 place-items-center rounded-md border text-white transition-colors',
-                      isSelected ? 'border-accent bg-accent' : 'border-white/15'
+                      isSelected ? 'border-accent bg-accent' : 'border-film/15'
                     )}
                   >
                     {isSelected && <Trash2 size={13} />}
                   </div>
                   <div className="w-14 shrink-0 text-center">
-                    <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink-muted">
+                    <span className="rounded-md bg-film/5 px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink-muted">
                       {f.ext || 'file'}
                     </span>
                   </div>
@@ -238,7 +281,7 @@ export function LargeFilesView(): JSX.Element {
                     {formatBytes(f.size)}
                   </span>
                   <button
-                    className="no-drag grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-faint opacity-0 transition-all hover:bg-white/10 hover:text-ink group-hover:opacity-100"
+                    className="no-drag grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-faint opacity-0 transition-all hover:bg-film/10 hover:text-ink group-hover:opacity-100"
                     onClick={(e) => {
                       e.stopPropagation()
                       window.api.revealPath(f.path)

@@ -104,6 +104,9 @@ export interface DeleteResult {
 /** How deletions are performed. */
 export type DeleteMode = 'permanent' | 'recycle'
 
+/** UI colour theme. 'system' follows the OS preference. */
+export type ThemeMode = 'system' | 'dark' | 'light'
+
 /** Persisted user preferences. */
 export interface AppSettings {
   deleteMode: DeleteMode
@@ -111,13 +114,25 @@ export interface AppSettings {
   confirmBeforeDelete: boolean
   /** Minimum size (bytes) for the large-file finder. */
   largeFileThreshold: number
+  /** UI colour theme. */
+  theme: ThemeMode
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
   deleteMode: 'permanent',
   confirmBeforeDelete: true,
-  largeFileThreshold: 100 * 1024 * 1024 // 100 MB
+  largeFileThreshold: 100 * 1024 * 1024, // 100 MB
+  theme: 'system'
 }
+
+/** Update lifecycle states surfaced to the renderer by the auto-updater. */
+export type UpdateStatus =
+  | { state: 'checking' }
+  | { state: 'available'; version: string }
+  | { state: 'not-available' }
+  | { state: 'downloading'; percent: number }
+  | { state: 'downloaded'; version: string }
+  | { state: 'error'; message: string }
 
 /** IPC channel names, shared so main and preload never drift. */
 export const IPC = {
@@ -132,7 +147,13 @@ export const IPC = {
   npmCacheClean: 'action:npmCacheClean',
   openPath: 'action:openPath',
   revealPath: 'action:revealPath',
+  pickFolder: 'action:pickFolder',
   getSettings: 'settings:get',
   setSettings: 'settings:set',
-  largeFilesProgress: 'progress:largefiles'
+  getVersion: 'app:getVersion',
+  largeFilesProgress: 'progress:largefiles',
+  largeFilesFound: 'progress:largefilesFound',
+  checkForUpdates: 'update:check',
+  quitAndInstall: 'update:quitAndInstall',
+  updateStatus: 'update:status'
 } as const

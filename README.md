@@ -15,11 +15,16 @@ files, and act on smart, safe suggestions.
   - _App caches_ — Microsoft Edge, Google Chrome, Explorer thumbnails, crash dumps.
   - _Developer caches_ — npm (via `npm cache clean --force`), Yarn, pnpm, pip,
     NuGet, Gradle, Electron/Playwright.
-- **Large file finder** — walk any drive for the biggest files with a live
-  progress count; sort, reveal in Explorer, and select what to delete.
+- **Large file finder** — scan any drive **or a folder you pick**, with results
+  **streaming in live** as they're found; sort, reveal in Explorer, select and delete.
 - **Smart suggestions** — ranked, safe-to-clean opportunities and low-disk alerts.
+- **Dark / light mode** — System, Dark or Light theme, with a one-click toggle in
+  the title bar. Persists across launches.
+- **Auto-update** — checks for updates on launch and from Settings (requires a
+  publish feed; see below).
 - **Safety first** — permanent-delete or Recycle-Bin mode, and a confirmation
   dialog that itemises exactly what will be removed. Files in use are skipped.
+- The app **version** is shown in the sidebar footer and in Settings → Updates.
 
 ## Tech stack
 
@@ -45,6 +50,35 @@ npm run dist     # produces dist/Window Monitor-Setup-<version>.exe (NSIS)
 The installer lets the user choose the install directory and creates Start-menu
 and desktop shortcuts.
 
+## App icon
+
+The icon set (`build/icon.ico` + `build/icon.png`) is generated from
+`public/window_monitor.png` — the white background is trimmed and the corners
+rounded to a transparent squircle:
+
+```bash
+npm run icon
+```
+
+## Auto-update
+
+Auto-update is wired via `electron-updater` (checks on launch when packaged, and
+on demand from **Settings → Updates**). To make it actually deliver updates you
+must:
+
+1. Add a `publish` provider to `electron-builder.yml`, e.g. GitHub Releases:
+   ```yaml
+   publish:
+     provider: github
+     owner: <your-user-or-org>
+     repo: window-monitor
+   ```
+2. **Code-sign** the build (unsigned auto-updates are blocked by Windows).
+3. Publish each release (`electron-builder --publish always`).
+
+Without a publish feed the check simply reports "couldn't check for updates" and
+is otherwise harmless.
+
 ## Architecture
 
 ```
@@ -67,3 +101,7 @@ src/
 
 All filesystem access lives in the main process; the renderer only talks to it
 through the typed `window.api` bridge (`contextIsolation` on, `sandbox` off).
+
+## Author & license
+
+Created by **Chuong Nguyen**. Released under the [MIT License](LICENSE).

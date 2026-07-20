@@ -1,4 +1,5 @@
-import { ipcMain, shell, type BrowserWindow } from 'electron'
+import { app, dialog, ipcMain, nativeTheme, shell, type BrowserWindow } from 'electron'
+import type { LargeFile } from '@shared/types'
 import { IPC, type DeleteMode } from '@shared/types'
 import { getDrives } from './scanners/drives'
 import { scanTemp } from './scanners/temp'
@@ -46,6 +47,16 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
       const signal = { aborted: false }
       largeFileScan = signal
       const win = getWindow()
+
+      // Stream matches to the renderer in small batches so results appear live.
+      let batch: LargeFile[] = []
+      const flush = (): void => {
+        if (batch.length && !signal.aborted) {
+          win?.webContents.send(IPC.largeFilesFound, batch)
+          batch = []
+        }
+      }
+
       const result = await scanLargeFiles(
         root,
         minBytes,
@@ -53,8 +64,13 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
         (scanned, current) => {
           if (!signal.aborted) win?.webContents.send(IPC.largeFilesProgress, { scanned, current })
         },
-        signal
+        signal,
+        (file) => {
+          batch.push(file)
+          if (batch.length >= 15) flush()
+        }
       )
+      flush()
       if (largeFileScan === signal) largeFileScan = null
       return result
     }
@@ -79,6 +95,21 @@ export function registerIpc(getWindow: () => BrowserWindow | null): void {
   ipcMain.handle(IPC.openPath, (_e, p: string) => shell.openPath(p))
   ipcMain.handle(IPC.revealPath, (_e, p: string) => shell.showItemInFolder(p))
 
+  ipcMain.handle(IPC.pickFolder, async () => {
+    const win = getWindow()
+    const opts = { properties: ['openDirectory' as const] }
+    const res = win
+      ? await dialog.showOpenDialog(win, opts)
+      : await dialog.showOpenDialog(opts)
+    return res.canceled || res.filePaths.length === 0 ? null : res.filePaths[0]
+  })
+
+  ipcMain.handle(IPC.getVersion, () => app.getVersion())
+
   ipcMain.handle(IPC.getSettings, () => loadSettings())
-  ipcMain.handle(IPC.setSettings, (_e, patch) => saveSettings(patch))
+  ipcMain.handle(IPC.setSettings, async (_e, patch) => {
+    const next = await saveSettings(patch)
+    if (patch?.theme) nativeTheme.themeSource = next.theme
+    return next
+  })
 }

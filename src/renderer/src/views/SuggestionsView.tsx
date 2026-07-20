@@ -87,7 +87,7 @@ export function SuggestionsView({ onNavigate }: SuggestionsViewProps): JSX.Eleme
         {scanning ? (
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="card relative h-[74px] overflow-hidden p-4">
-              <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/5 to-transparent" />
+              <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-film/5 to-transparent" />
             </div>
           ))
         ) : suggestions && suggestions.length === 0 ? (
@@ -112,7 +112,7 @@ export function SuggestionsView({ onNavigate }: SuggestionsViewProps): JSX.Eleme
                 transition={{ delay: i * 0.05 }}
                 className={clsx('card flex items-center gap-4 p-4 ring-1', sev.ring)}
               >
-                <div className={clsx('grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/5', sev.text)}>
+                <div className={clsx('grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-film/5', sev.text)}>
                   <Icon size={20} />
                 </div>
                 <div className="min-w-0 flex-1">

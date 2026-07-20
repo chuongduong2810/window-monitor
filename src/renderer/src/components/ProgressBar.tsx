@@ -20,7 +20,7 @@ export function ProgressBar({
 }: ProgressBarProps): JSX.Element {
   const clamped = Math.max(0, Math.min(1, fraction))
   return (
-    <div className={clsx('h-2 w-full overflow-hidden rounded-full bg-white/8', className)}>
+    <div className={clsx('h-2 w-full overflow-hidden rounded-full bg-film/8', className)}>
       <motion.div
         className={clsx('h-full rounded-full', color)}
         initial={{ width: 0 }}

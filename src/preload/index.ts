@@ -8,7 +8,8 @@ import {
   type DriveInfo,
   type LargeFile,
   type ScanProgress,
-  type Suggestion
+  type Suggestion,
+  type UpdateStatus
 } from '@shared/types'
 
 /**
@@ -35,16 +36,38 @@ const api = {
 
   openPath: (p: string): Promise<string> => ipcRenderer.invoke(IPC.openPath, p),
   revealPath: (p: string): Promise<void> => ipcRenderer.invoke(IPC.revealPath, p),
+  /** Open a native folder picker; resolves to the chosen path or null. */
+  pickFolder: (): Promise<string | null> => ipcRenderer.invoke(IPC.pickFolder),
 
   getSettings: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.getSettings),
   setSettings: (patch: Partial<AppSettings>): Promise<AppSettings> =>
     ipcRenderer.invoke(IPC.setSettings, patch),
+
+  /** The running application version (from package.json). */
+  getVersion: (): Promise<string> => ipcRenderer.invoke(IPC.getVersion),
+
+  checkForUpdates: (): Promise<void> => ipcRenderer.invoke(IPC.checkForUpdates),
+  quitAndInstall: (): Promise<void> => ipcRenderer.invoke(IPC.quitAndInstall),
 
   /** Subscribe to large-file scan progress. Returns an unsubscribe function. */
   onLargeFilesProgress: (cb: (p: ScanProgress) => void): (() => void) => {
     const listener = (_e: unknown, p: ScanProgress): void => cb(p)
     ipcRenderer.on(IPC.largeFilesProgress, listener)
     return () => ipcRenderer.removeListener(IPC.largeFilesProgress, listener)
+  },
+
+  /** Subscribe to batches of large files as they are found during a scan. */
+  onLargeFilesFound: (cb: (files: LargeFile[]) => void): (() => void) => {
+    const listener = (_e: unknown, files: LargeFile[]): void => cb(files)
+    ipcRenderer.on(IPC.largeFilesFound, listener)
+    return () => ipcRenderer.removeListener(IPC.largeFilesFound, listener)
+  },
+
+  /** Subscribe to auto-update lifecycle events. */
+  onUpdateStatus: (cb: (status: UpdateStatus) => void): (() => void) => {
+    const listener = (_e: unknown, status: UpdateStatus): void => cb(status)
+    ipcRenderer.on(IPC.updateStatus, listener)
+    return () => ipcRenderer.removeListener(IPC.updateStatus, listener)
   }
 }
 

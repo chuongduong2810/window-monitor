@@ -14,6 +14,8 @@ import { findLargeFiles, pathExists } from './fsutil'
  * @param limit Maximum results to return. Defaults to 200.
  * @param onProgress Called with `(scanned, currentPath)` during the walk.
  * @param signal `{ aborted }` object checked to cancel mid-walk.
+ * @param onFound Called for every matching file as it is discovered, so the UI
+ *               can show results live while the scan is still running.
  * @returns Up to `limit` {@link LargeFile}s, largest first.
  */
 export async function scanLargeFiles(
@@ -21,12 +23,14 @@ export async function scanLargeFiles(
   minBytes: number = 100 * 1024 * 1024,
   limit: number = 200,
   onProgress?: (scanned: number, current: string) => void,
-  signal?: { aborted: boolean }
+  signal?: { aborted: boolean },
+  onFound?: (file: LargeFile) => void
 ): Promise<LargeFile[]> {
   if (!(await pathExists(root))) return []
   const found: LargeFile[] = []
   for await (const file of findLargeFiles(root, minBytes, onProgress, signal)) {
     found.push(file)
+    onFound?.(file)
   }
   return found.sort((a, b) => b.size - a.size).slice(0, limit)
 }

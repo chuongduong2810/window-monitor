@@ -2,8 +2,51 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/*
+ * Theme palettes as RGB triplets consumed by tailwind.config.cjs via
+ * rgb(var(--token) / <alpha>). `.dark` and `.light` are toggled on <html> by the
+ * theme provider; the :root defaults mirror dark so the very first paint (before
+ * JS runs) is dark and flash-free.
+ */
+:root,
+.dark {
   color-scheme: dark;
+  --base-900: 10 11 18;
+  --base-800: 15 17 25;
+  --base-700: 22 25 39;
+  --base-600: 30 34 51;
+  --base-500: 42 47 69;
+  --ink: 231 233 243;
+  --ink-muted: 154 160 189;
+  --ink-faint: 100 107 140;
+  --accent: 109 139 255;
+  --accent-soft: 139 163 255;
+  --accent-glow: 90 118 255;
+  --good: 61 220 151;
+  --warn: 255 180 84;
+  --danger: 255 107 129;
+  --film: 255 255 255;
+  --shadow: 0 0 0;
+}
+
+.light {
+  color-scheme: light;
+  --base-900: 240 243 249;
+  --base-800: 233 237 245;
+  --base-700: 255 255 255;
+  --base-600: 226 231 240;
+  --base-500: 210 216 228;
+  --ink: 24 30 46;
+  --ink-muted: 92 101 122;
+  --ink-faint: 138 147 167;
+  --accent: 79 104 235;
+  --accent-soft: 99 124 245;
+  --accent-glow: 67 92 223;
+  --good: 13 165 108;
+  --warn: 197 116 8;
+  --danger: 219 40 74;
+  --film: 24 33 58;
+  --shadow: 30 41 82;
 }
 
 * {
@@ -19,35 +62,35 @@ body,
 
 body {
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  color: theme('colors.ink.DEFAULT');
-  background: theme('colors.base.900');
+  color: rgb(var(--ink));
+  background: rgb(var(--base-900));
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
 
-/* Custom slim scrollbar for the dark theme. */
+/* Slim, theme-neutral scrollbar. */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--film) / 0.18);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgb(var(--film) / 0.3);
   background-clip: content-box;
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl bg-base-700/70 border border-white/5 shadow-card backdrop-blur-xl;
+    @apply rounded-2xl bg-base-700/70 border border-film/5 shadow-card backdrop-blur-xl;
   }
   .glass {
-    @apply bg-white/[0.03] border border-white/[0.06] backdrop-blur-xl;
+    @apply bg-film/[0.04] border border-film/[0.08] backdrop-blur-xl;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium
@@ -57,7 +100,7 @@ body {
     @apply btn bg-accent text-white hover:bg-accent-glow shadow-glow;
   }
   .btn-ghost {
-    @apply btn bg-white/5 text-ink hover:bg-white/10;
+    @apply btn bg-film/5 text-ink hover:bg-film/10;
   }
   .btn-danger {
     @apply btn bg-danger/90 text-white hover:bg-danger;

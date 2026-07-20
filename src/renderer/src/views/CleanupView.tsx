@@ -160,14 +160,14 @@ export function CleanupView(): JSX.Element {
               'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
               filter === seg.id
                 ? 'bg-accent text-white shadow-glow'
-                : 'bg-white/5 text-ink-muted hover:bg-white/10'
+                : 'bg-film/5 text-ink-muted hover:bg-film/10'
             )}
           >
             {seg.label}
             <span
               className={clsx(
                 'rounded-md px-1.5 py-0.5 text-[10px] font-semibold',
-                filter === seg.id ? 'bg-white/20 text-white' : 'bg-white/5 text-ink-faint'
+                filter === seg.id ? 'bg-film/20 text-white' : 'bg-film/5 text-ink-faint'
               )}
             >
               {formatBytes(seg.size)}

@@ -48,7 +48,7 @@ export function CategoryRow({
       <div
         className={clsx(
           'grid h-11 w-11 shrink-0 place-items-center rounded-xl',
-          empty ? 'bg-white/5 text-ink-faint' : 'bg-accent/15 text-accent'
+          empty ? 'bg-film/5 text-ink-faint' : 'bg-accent/15 text-accent'
         )}
       >
         <Icon size={20} />
@@ -67,7 +67,7 @@ export function CategoryRow({
         <div className="mt-2 max-w-md">
           <ProgressBar
             fraction={category.size / maxSize}
-            color={empty ? 'bg-white/10' : 'bg-accent'}
+            color={empty ? 'bg-film/10' : 'bg-accent'}
           />
         </div>
       </div>
@@ -82,7 +82,7 @@ export function CategoryRow({
       </div>
 
       <button
-        className="no-drag grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-faint opacity-0 transition-all hover:bg-white/10 hover:text-ink group-hover:opacity-100"
+        className="no-drag grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-faint opacity-0 transition-all hover:bg-film/10 hover:text-ink group-hover:opacity-100"
         onClick={(e) => {
           e.stopPropagation()
           const dir = category.locations.find((l) => l.exists)?.path
@@ -97,7 +97,7 @@ export function CategoryRow({
         <div
           className={clsx(
             'grid h-6 w-6 shrink-0 place-items-center rounded-md border transition-colors',
-            selected ? 'border-accent bg-accent text-white' : 'border-white/15 text-transparent'
+            selected ? 'border-accent bg-accent text-white' : 'border-film/15 text-transparent'
           )}
         >
           <Check size={14} />
@@ -111,12 +111,12 @@ export function CategoryRow({
 export function SkeletonRow(): JSX.Element {
   return (
     <div className="card relative flex items-center gap-4 overflow-hidden p-4">
-      <div className="h-11 w-11 rounded-xl bg-white/5" />
+      <div className="h-11 w-11 rounded-xl bg-film/5" />
       <div className="flex-1 space-y-2">
-        <div className="h-3 w-40 rounded bg-white/5" />
-        <div className="h-2 w-full max-w-md rounded bg-white/5" />
+        <div className="h-3 w-40 rounded bg-film/5" />
+        <div className="h-2 w-full max-w-md rounded bg-film/5" />
       </div>
-      <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/5 to-transparent" />
+      <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-film/5 to-transparent" />
     </div>
   )
 }

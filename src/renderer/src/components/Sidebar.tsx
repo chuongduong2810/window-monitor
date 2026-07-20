@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   LayoutDashboard,
@@ -51,8 +52,14 @@ interface SidebarProps {
  * pill (`layoutId`) so selection animates smoothly between items.
  */
 export function Sidebar({ active, onNavigate }: SidebarProps): JSX.Element {
+  const [version, setVersion] = useState('')
+
+  useEffect(() => {
+    window.api.getVersion().then(setVersion)
+  }, [])
+
   return (
-    <nav className="flex w-[212px] shrink-0 flex-col gap-3 border-r border-white/5 px-3 py-2">
+    <nav className="flex w-[212px] shrink-0 flex-col gap-3 border-r border-film/5 px-3 py-2">
       {GROUPS.map((group, gi) => (
         <div key={group.title ?? gi} className="flex flex-col gap-1">
           {group.title && (
@@ -71,6 +78,9 @@ export function Sidebar({ active, onNavigate }: SidebarProps): JSX.Element {
           active={active === 'settings'}
           onClick={onNavigate}
         />
+        <p className="px-3 pt-2 text-[11px] text-ink-faint">
+          Window Monitor{version ? ` v${version}` : ''}
+        </p>
       </div>
     </nav>
   )

@@ -136,7 +136,7 @@ export function Dashboard({ onNavigate }: DashboardProps): JSX.Element {
                   onNavigate(s.action.type === 'view' ? (s.action.target as ViewId) : 'suggestions')
                 }
               >
-                <div className={`grid h-10 w-10 place-items-center rounded-xl bg-white/5 ${color}`}>
+                <div className={`grid h-10 w-10 place-items-center rounded-xl bg-film/5 ${color}`}>
                   <Icon size={19} />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -167,13 +167,13 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 function DriveSkeleton(): JSX.Element {
   return (
     <div className="card relative flex items-center gap-5 overflow-hidden p-5">
-      <div className="h-32 w-32 rounded-full bg-white/5" />
+      <div className="h-32 w-32 rounded-full bg-film/5" />
       <div className="flex-1 space-y-2">
-        <div className="h-3 w-28 rounded bg-white/5" />
-        <div className="h-2 w-full rounded bg-white/5" />
-        <div className="h-2 w-3/4 rounded bg-white/5" />
+        <div className="h-3 w-28 rounded bg-film/5" />
+        <div className="h-2 w-full rounded bg-film/5" />
+        <div className="h-2 w-3/4 rounded bg-film/5" />
       </div>
-      <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/5 to-transparent" />
+      <div className="absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-film/5 to-transparent" />
     </div>
   )
 }
