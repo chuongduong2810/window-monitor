@@ -15,7 +15,7 @@ export function TitleBar(): JSX.Element {
     <div className="drag flex h-11 shrink-0 items-center justify-between pl-4 pr-2 select-none">
       <div className="flex items-center gap-2 text-ink-muted">
         <HardDriveDownload size={16} className="text-accent" />
-        <span className="text-xs font-semibold tracking-wide text-ink">Window Monitor</span>
+        <span className="text-xs font-semibold tracking-wide text-ink">Winitor</span>
       </div>
       <div className="no-drag flex items-center gap-1">
         <button

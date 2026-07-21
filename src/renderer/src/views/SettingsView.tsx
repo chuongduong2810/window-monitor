@@ -66,7 +66,7 @@ export function SettingsView(): JSX.Element {
 
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto pr-1">
-      <PageHeader title="Settings" subtitle="Personalize Window Monitor and control how it removes files." />
+      <PageHeader title="Settings" subtitle="Personalize Winitor and control how it removes files." />
 
       <Section title="Appearance" icon={<Palette size={16} />}>
         <div className="grid grid-cols-3 gap-3">
@@ -163,14 +163,14 @@ export function SettingsView(): JSX.Element {
       <div className="card flex items-start gap-3 p-4 text-sm text-ink-muted">
         <Info size={18} className="mt-0.5 shrink-0 text-accent" />
         <p>
-          Window Monitor only targets well-known temporary, cache and package-manager
+          Winitor only targets well-known temporary, cache and package-manager
           locations. Files currently in use are skipped automatically. The large-file
           finder never deletes anything without your explicit selection.
         </p>
       </div>
 
       <p className="pb-2 text-center text-xs text-ink-faint">
-        Window Monitor {version && `v${version}`} · © {new Date().getFullYear()} Chuong Nguyen ·
+        Winitor {version && `v${version}`} · © {new Date().getFullYear()} Chuong Nguyen ·
         MIT License
       </p>
     </div>

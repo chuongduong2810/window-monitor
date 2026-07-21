@@ -82,7 +82,7 @@ export function Sidebar({ active, onNavigate }: SidebarProps): JSX.Element {
           onClick={onNavigate}
         />
         <p className="px-3 pt-2 text-[11px] text-ink-faint">
-          Window Monitor{version ? ` v${version}` : ''}
+          Winitor{version ? ` v${version}` : ''}
         </p>
       </div>
     </nav>

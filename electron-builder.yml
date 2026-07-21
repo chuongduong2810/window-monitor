@@ -1,5 +1,5 @@
 appId: net.emesoft.windowmonitor
-productName: Window Monitor
+productName: Winitor
 directories:
   buildResources: build
   output: dist
@@ -27,6 +27,6 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Window Monitor
+  shortcutName: Winitor
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico

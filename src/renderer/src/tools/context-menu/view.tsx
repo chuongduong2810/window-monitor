@@ -109,7 +109,7 @@ export default function ContextMenuView(): JSX.Element {
           Every toggle is reversible: shell verbs are flagged with the same{' '}
           <code className="text-ink">LegacyDisable</code> value Explorer honors, and shellex handlers
           are moved into a managed key rather than deleted. Before the very first change this
-          session, Window Monitor exports a <code className="text-ink">.reg</code> backup of every
+          session, Winitor exports a <code className="text-ink">.reg</code> backup of every
           touched registry root to your app data folder.
         </p>
       </div>

@@ -1,4 +1,4 @@
-# Window Monitor
+# Winitor
 
 A beautiful, modern desktop app for monitoring Windows storage and reclaiming
 disk space — scan drives, clean temp/cache and developer caches, hunt down large
@@ -44,7 +44,7 @@ npm run typecheck
 ## Building the Windows installer
 
 ```bash
-npm run dist     # produces dist/Window Monitor-Setup-<version>.exe (NSIS)
+npm run dist     # produces dist/Winitor-Setup-<version>.exe (NSIS)
 ```
 
 The installer lets the user choose the install directory and creates Start-menu
@@ -81,7 +81,7 @@ is otherwise harmless.
 
 ## Tools
 
-Window Monitor is a plugin toolkit — each tool is a self-contained folder that is
+Winitor is a plugin toolkit — each tool is a self-contained folder that is
 auto-discovered (see [docs/PLUGIN_TOOLS.md](docs/PLUGIN_TOOLS.md)). Sidebar groups:
 
 - **Cleanup** — Cleanup (temp/caches/dev), Large Files, Suggestions.

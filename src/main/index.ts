@@ -37,6 +37,7 @@ function createWindow(): void {
     backgroundColor: '#0a0b12',
     titleBarStyle: 'hidden',
     autoHideMenuBar: true,
+    title: 'Winitor',
     ...(icon ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -62,6 +63,8 @@ function createWindow(): void {
 }
 
 app.whenReady().then(async () => {
+  // Windows taskbar identity/grouping (also drives the taskbar tooltip).
+  app.setAppUserModelId('net.emesoft.windowmonitor')
   // Match native dialogs (folder picker etc.) to the user's saved theme.
   const { loadSettings } = await import('./settings')
   nativeTheme.themeSource = (await loadSettings()).theme

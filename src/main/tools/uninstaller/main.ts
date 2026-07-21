@@ -180,7 +180,7 @@ function removeRegistryKeys(ctx: ToolContext, keyPaths: string[]): Promise<Unins
   const pathList = keyPaths.map((p) => psQuote(p)).join(', ')
   const script = `
 $paths = @(${pathList})
-$backupDir = Join-Path $env:TEMP 'window-monitor-uninstaller-backups'
+$backupDir = Join-Path $env:TEMP 'winitor-uninstaller-backups'
 New-Item -ItemType Directory -Path $backupDir -Force -ErrorAction SilentlyContinue | Out-Null
 $errors = @()
 foreach ($p in $paths) {
