@@ -5,6 +5,7 @@ import {
   FileWarning,
   Package,
   HardDrive,
+  Bot,
   type LucideIcon
 } from 'lucide-react'
 
@@ -18,7 +19,8 @@ const MAP: Record<string, LucideIcon> = {
   image: Image,
   'file-warning': FileWarning,
   package: Package,
-  'hard-drive': HardDrive
+  'hard-drive': HardDrive,
+  bot: Bot
 }
 
 /** Resolve an icon key to a lucide component, falling back to a package icon. */

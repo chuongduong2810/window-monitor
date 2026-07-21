@@ -77,6 +77,20 @@ const GROUPS: DevCacheGroup[] = [
       join(LOCAL, 'ms-playwright'),
       join(HOME, '.cache', 'puppeteer')
     ]
+  },
+  {
+    id: 'claude-code-cache',
+    name: 'Claude Code',
+    description:
+      'Claude Code caches: screenshots (image-cache), shell snapshots, paste & debug caches. Excludes chat history and settings.',
+    icon: 'bot',
+    paths: [
+      join(HOME, '.claude', 'image-cache'),
+      join(HOME, '.claude', 'shell-snapshots'),
+      join(HOME, '.claude', 'cache'),
+      join(HOME, '.claude', 'paste-cache'),
+      join(HOME, '.claude', 'debug')
+    ]
   }
 ]
 
