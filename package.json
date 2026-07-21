@@ -1,6 +1,6 @@
 {
   "name": "window-monitor",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Winitor",
   "main": "./out/main/index.js",
   "author": "Chuong Nguyen <duna.nguyen@emesoft.net>",
