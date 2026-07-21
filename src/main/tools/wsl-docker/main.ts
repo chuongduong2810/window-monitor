@@ -4,9 +4,13 @@ import { join } from 'path'
 import type { ToolContext } from '../../tools'
 import {
   WSL_DOCKER,
+  type DockerContainer,
+  type DockerImage,
   type DockerPruneResult,
+  type DockerRemoveResult,
   type DockerUsage,
   type DockerUsageRow,
+  type DockerVolume,
   type WslCompactResult,
   type WslDistro
 } from '@shared/tools/wsl-docker'
@@ -129,6 +133,98 @@ async function dockerPrune(volumes: boolean): Promise<DockerPruneResult> {
   return { ok: true, output: stdout.trim() }
 }
 
+/** Parse each non-empty line of stdout as a JSON object. */
+function parseJsonLines<T>(stdout: string): T[] {
+  const out: T[] = []
+  for (const line of stdout.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    try {
+      out.push(JSON.parse(trimmed) as T)
+    } catch {
+      // ignore unparseable line
+    }
+  }
+  return out
+}
+
+/** List all Docker images (`docker images -a`). */
+async function dockerImages(): Promise<DockerImage[]> {
+  if (!(await isDockerInstalled())) return []
+  const { code, stdout } = await run('docker', ['images', '-a', '--format', '{{json .}}'])
+  if (code !== 0) return []
+  return parseJsonLines<Record<string, string>>(stdout)
+    .map((r) => ({
+      id: r.ID ?? '',
+      repository: r.Repository ?? '<none>',
+      tag: r.Tag ?? '<none>',
+      size: r.Size ?? '',
+      sizeBytes: parseDockerSize(r.Size ?? ''),
+      created: r.CreatedSince ?? '',
+      dangling: (r.Repository ?? '<none>') === '<none>'
+    }))
+    .sort((a, b) => b.sizeBytes - a.sizeBytes)
+}
+
+/** List all containers (`docker ps -a --size`). */
+async function dockerContainers(): Promise<DockerContainer[]> {
+  if (!(await isDockerInstalled())) return []
+  const { code, stdout } = await run('docker', ['ps', '-a', '--size', '--format', '{{json .}}'])
+  if (code !== 0) return []
+  return parseJsonLines<Record<string, string>>(stdout)
+    .map((r) => {
+      const state = (r.State ?? '').toLowerCase()
+      return {
+        id: r.ID ?? '',
+        name: r.Names ?? '',
+        image: r.Image ?? '',
+        status: r.Status ?? '',
+        state: r.State ?? '',
+        size: r.Size ?? '',
+        // "Size" is like "1.2GB (virtual 3.4GB)" — take the writable-layer part.
+        sizeBytes: parseDockerSize((r.Size ?? '').split(' (')[0]),
+        running: state === 'running'
+      }
+    })
+    .sort((a, b) => b.sizeBytes - a.sizeBytes)
+}
+
+/** List volumes (`docker volume ls`), flagging which are in use. */
+async function dockerVolumes(): Promise<DockerVolume[]> {
+  if (!(await isDockerInstalled())) return []
+  const { code, stdout } = await run('docker', ['volume', 'ls', '--format', '{{json .}}'])
+  if (code !== 0) return []
+  // Dangling = not referenced by any container.
+  const dangling = new Set<string>()
+  const d = await run('docker', ['volume', 'ls', '-f', 'dangling=true', '-q'])
+  if (d.code === 0) {
+    for (const n of d.stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) dangling.add(n)
+  }
+  return parseJsonLines<Record<string, string>>(stdout)
+    .map((r) => ({
+      name: r.Name ?? '',
+      driver: r.Driver ?? '',
+      inUse: !dangling.has(r.Name ?? '')
+    }))
+    .sort((a, b) => Number(a.inUse) - Number(b.inUse))
+}
+
+/** Remove a single Docker resource (image / container / volume). */
+async function dockerRemove(
+  kind: 'image' | 'container' | 'volume',
+  idOrName: string
+): Promise<DockerRemoveResult> {
+  if (!(await isDockerInstalled())) return { ok: false, error: 'Docker is not installed.' }
+  const args =
+    kind === 'image'
+      ? ['rmi', '-f', idOrName]
+      : kind === 'container'
+        ? ['rm', '-f', idOrName]
+        : ['volume', 'rm', idOrName]
+  const { code, stderr } = await run('docker', args)
+  return code === 0 ? { ok: true } : { ok: false, error: stderr.trim() || `docker exited with code ${code}` }
+}
+
 /**
  * List WSL2 distributions (`wsl -l -v`) and locate each one's `ext4.vhdx` via
  * its registry-recorded `BasePath` under `HKCU\...\Lxss`.
@@ -237,6 +333,17 @@ export function register(ctx: ToolContext): void {
 
   ctx.ipcMain.handle(WSL_DOCKER.dockerPrune, (_e, opts?: { volumes?: boolean }) =>
     dockerPrune(Boolean(opts?.volumes))
+  )
+
+  ctx.ipcMain.handle(WSL_DOCKER.dockerImages, () => dockerImages())
+  ctx.ipcMain.handle(WSL_DOCKER.dockerContainers, () => dockerContainers())
+  ctx.ipcMain.handle(WSL_DOCKER.dockerVolumes, () => dockerVolumes())
+  ctx.ipcMain.handle(WSL_DOCKER.dockerRemoveImage, (_e, id: string) => dockerRemove('image', id))
+  ctx.ipcMain.handle(WSL_DOCKER.dockerRemoveContainer, (_e, id: string) =>
+    dockerRemove('container', id)
+  )
+  ctx.ipcMain.handle(WSL_DOCKER.dockerRemoveVolume, (_e, name: string) =>
+    dockerRemove('volume', name)
   )
 
   ctx.ipcMain.handle(WSL_DOCKER.wslDistros, () => wslDistros())
